@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>简石 · Slate — 3 分钟查清大模型 API 账单</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-identity">
+        <img src="logo.png" alt="简石 · Slate" class="brand-logo">
+        <div class="brand-wrap">
+          <div class="brand-kicker" id="brandKicker">简石 · SLATE</div>
+          <div class="brand-row">
+            <h1 class="brand-title" id="brandTitle">3 分钟查清大模型 API 账单：钱花在哪、能不能省、值不值得改</h1>
+            <span class="badge badge-green" id="complianceBadge">官方接口直连（BYOK）· 账号与账单归客户自有</span>
+            <span class="badge badge-neutral" id="honestyBadge">参考预设与离线测算 · 非客户实绩或节省承诺</span>
+          </div>
+          <p class="brand-sub" id="brandSub">
+            官方账号直连 · 脱敏账单本地解析 · 分 Key 预算上限与 Prompt Cache 降本
+          </p>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="segmented" role="group" aria-label="Language toggle">
+          <button class="seg-btn active" data-lang="cn" type="button">中文</button>
+          <button class="seg-btn" data-lang="en" type="button">EN</button>
+        </div>
+        <div class="segmented" role="group" aria-label="Currency toggle">
+          <button class="seg-btn active" data-currency="USD" type="button">USD $</button>
+          <button class="seg-btn" data-currency="RMB" type="button">RMB ¥</button>
+        </div>
+        <button class="btn" id="btnPrintTop" type="button">打印 / PDF</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="calculator" id="tabCalcBtn" type="button">
+        1. 账单测算 &amp; 诊断报告
+      </button>
+      <button class="tab-btn" data-tab="importer" id="tabImporterBtn" type="button">
+        2. 本地账单导入解析（零上传）
+      </button>
+      <button class="tab-btn" data-tab="monitor" id="tabMonitorBtn" type="button">
+        3. 网关治理 &amp; 案例演示
+      </button>
+    </nav>
+
+    <!-- TAB 3 (reordered): Monitor & Case Study -->
+    <section class="tab-panel" id="panel-monitor">
+      <div class="toolbar">
+        <div>
+          <strong id="scenarioHeading">模拟示例：12 人 SaaS / AI 工作流团队（30 天对比）</strong>
+          <div class="section-sub" id="scenarioSub" style="margin-bottom:0">
+            展示「裸调官方 API」与「网关预算保护 + Prompt Cache 改造」的工程结构与示例变化
+          </div>
+        </div>
+        <div class="segmented" id="stateToggleWrap" role="group" aria-label="State toggle">
+          <button class="seg-btn" data-state="before" id="btnStateBefore" type="button">改造前（无治理裸调）</button>
+          <button class="seg-btn active" data-state="after" id="btnStateAfter" type="button">改造后（FinOps 已落地）</button>
+        </div>
+      </div>
+
+      <article class="hero-metrics">
+        <div class="hero-grid" id="kpiGrid"></div>
+      </article>
+
+      <div class="two-col">
+        <div class="card">
+          <h2 class="section-title" id="chartTitle">示例降本结构拆解（模拟 -72.9%）</h2>
+          <p class="section-sub" id="chartSub">展示大小模型分流、Prompt Cache 命中、预算熔断与 Batch 批处理的工程切入点</p>
+          <div id="breakdownBars"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title" id="alertTitle">消费阈值与异常告警联动（飞书 / 企微 / Telegram）</h2>
+          <p class="section-sub" id="alertSub">触达预设预算比例或 429/5xx 报错阈值时，自动触发 Webhook 群通知</p>
+          <pre class="alert-preview" id="alertPreview"></pre>
+          <div class="actions-row">
+            <button class="btn" id="btnCycleAlert" type="button">切换告警场景 / 下一条</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom: 18px;">
+        <h2 class="section-title" id="keysTitle">员工 / 业务线 Virtual Sub-Key 分权与预算上限</h2>
+        <p class="section-sub" id="keysSub">每个部门/脚本独立分配 Sub-Key 并设月预算上限与软预警，降低异常脚本持续超支风险</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr id="keysTableHead"></tr>
+            </thead>
+            <tbody id="keysTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title" id="diffTitle">Prompt Cache 击穿排查实录（高频工程缺陷）</h2>
+        <p class="section-sub" id="diffSub">将动态时间戳与 Request ID 下沉到结尾后，固定前缀即可按规则参与官方缓存读计费</p>
+        <div class="diff-grid">
+          <div class="code-box bad" id="diffBad"></div>
+          <div class="code-box good" id="diffGood"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1 (Default): Calculator & Branded Commercial Report -->
+    <section class="tab-panel active" id="panel-calculator">
+      <div class="preset-row" id="presetRow"></div>
+
+      <div class="calc-grid">
+        <div class="card">
+          <h2 class="section-title" id="calcInputTitle">01 / 业务负载、假设参数与可编辑单价</h2>
+          <p class="section-sub" id="calcInputSub">模型预设仅作参考默认值，正式报价前请核对各平台最新控制台单价并按需手改</p>
+
+          <form id="calcForm" class="form-grid" novalidate>
+            <div class="field full">
+              <label for="calcModel"><span id="lblModel">模型参考预设（自动填充下方默认单价与门槛）</span></label>
+              <select id="calcModel"></select>
+            </div>
+
+            <div class="field">
+              <label for="calcReqs"><span id="lblReqs">月调用总次数</span></label>
+              <input type="number" id="calcReqs" required min="0" max="1000000000" step="1" value="180000">
+            </div>
+
+            <div class="field">
+              <label for="calcInputTok"><span id="lblInTok">平均 Input Tokens / 次</span></label>
+              <input type="number" id="calcInputTok" required min="0" max="2000000" step="1" value="4200">
+            </div>
+
+            <div class="field">
+              <label for="calcOutputTok"><span id="lblOutTok">平均 Output Tokens / 次</span></label>
+              <input type="number" id="calcOutputTok" required min="0" max="2000000" step="1" value="320">
+            </div>
+
+            <div class="field">
+              <label for="calcSetupFee"><span id="lblSetupFee">一次性改造 / 部署费</span></label>
+              <input type="number" id="calcSetupFee" required min="0" max="1000000" step="any" value="590">
+            </div>
+
+            <div class="field">
+              <label for="calcPrefixRatio">
+                <span id="lblPrefixRatio">固定前缀 / 知识库占比</span>
+                <span class="mono" id="valPrefixRatio">70%</span>
+              </label>
+              <input type="range" id="calcPrefixRatio" min="0" max="90" value="70">
+            </div>
+
+            <div class="field">
+              <label for="calcCurCache">
+                <span id="lblCurCache">当前 Cache 读占比（按输入Token）</span>
+                <span class="mono" id="valCurCache">5%</span>
+              </label>
+              <input type="range" id="calcCurCache" min="0" max="90" value="5">
+            </div>
+
+            <div class="field">
+              <label for="calcSimplePct">
+                <span id="lblSimplePct">可下沉轻量模型占比</span>
+                <span class="mono" id="valSimplePct">55%</span>
+              </label>
+              <input type="range" id="calcSimplePct" min="0" max="90" value="55">
+            </div>
+
+            <div class="field">
+              <label for="calcBatchPct">
+                <span id="lblBatchPct">可转异步 Batch 任务占比</span>
+                <span class="mono" id="valBatchPct">15%</span>
+              </label>
+              <input type="range" id="calcBatchPct" min="0" max="80" value="15">
+            </div>
+
+            <div class="field full">
+              <label for="calcWastePct">
+                <span id="lblWastePct">预估 429 重试循环 / 无上限损耗占比</span>
+                <span class="mono" id="valWastePct">12%</span>
+              </label>
+              <input type="range" id="calcWastePct" min="0" max="35" value="12">
+            </div>
+
+            <div class="rates-divider" id="assumptionsDivider">严谨审计参数（独立可调 · 不写死乐观假设）</div>
+
+            <div class="field">
+              <label for="calcCacheThreshold"><span id="lblCacheThreshold">缓存最小生效门槛 (Tokens)</span></label>
+              <input type="number" id="calcCacheThreshold" required min="0" max="100000" step="1" value="1024">
+            </div>
+
+            <div class="field">
+              <label for="calcBatchDiscount"><span id="lblBatchDiscount">Batch 折扣比例 (%)</span></label>
+              <input type="number" id="calcBatchDiscount" required min="0" max="90" step="any" value="50">
+            </div>
+
+            <div class="field">
+              <label for="calcRetryRecovery"><span id="lblRetryRecovery">重试损耗可消除比例 (%)</span></label>
+              <input type="number" id="calcRetryRecovery" required min="0" max="100" step="any" value="75">
+            </div>
+
+            <div class="field">
+              <label for="calcFxRate"><span id="lblFxRate">USD / RMB 换算汇率</span></label>
+              <input type="number" id="calcFxRate" required min="0.1" max="100" step="any" value="7.20">
+            </div>
+
+            <div class="rates-divider" id="ratesDivider">可编辑模型单价（每百万 Tokens · 当前显示币种）</div>
+
+            <div class="field">
+              <label for="rateMainIn"><span id="lblRateMainIn">主模型 · Input</span></label>
+              <input type="number" id="rateMainIn" required min="0" max="10000" step="any" value="2.00">
+            </div>
+
+            <div class="field">
+              <label for="rateMainCache"><span id="lblRateMainCache">主模型 · Cache 读</span></label>
+              <input type="number" id="rateMainCache" required min="0" max="10000" step="any" value="0.10">
+            </div>
+
+            <div class="field">
+              <label for="rateMainOut"><span id="lblRateMainOut">主模型 · Output</span></label>
+              <input type="number" id="rateMainOut" required min="0" max="10000" step="any" value="10.00">
+            </div>
+
+            <div class="field">
+              <label for="rateFastIn"><span id="lblRateFastIn">轻量模型 · Input</span></label>
+              <input type="number" id="rateFastIn" required min="0" max="10000" step="any" value="0.10">
+            </div>
+
+            <div class="field">
+              <label for="rateFastCache"><span id="lblRateFastCache">轻量模型 · Cache 读（独立）</span></label>
+              <input type="number" id="rateFastCache" required min="0" max="10000" step="any" value="0.01">
+            </div>
+
+            <div class="field">
+              <label for="rateFastOut"><span id="lblRateFastOut">轻量模型 · Output</span></label>
+              <input type="number" id="rateFastOut" required min="0" max="10000" step="any" value="0.50">
+            </div>
+          </form>
+
+          <div class="source-links" id="sourceLinks"></div>
+        </div>
+
+        <div class="card">
+          <div class="toolbar" style="margin-bottom: 10px;">
+            <div>
+              <h2 class="section-title" id="calcOutTitle">02 / 正式商业诊断报告（三档方案）</h2>
+              <p class="section-sub" id="calcOutSub" style="margin-bottom:0">填写客户信息即可直接打印 PDF 或复制报告</p>
+            </div>
+            <div class="segmented" role="group" aria-label="Scenario toggle">
+              <button class="seg-btn" data-scn="conservative" id="btnScnCon" type="button">保守</button>
+              <button class="seg-btn active" data-scn="expected" id="btnScnExp" type="button">中性</button>
+              <button class="seg-btn" data-scn="optimistic" id="btnScnOpt" type="button">乐观</button>
+            </div>
+          </div>
+
+          <div class="report-meta-grid">
+            <div class="field">
+              <label for="repClientName"><span id="lblRepClient">客户 / 团队名称</span></label>
+              <input type="text" id="repClientName" value="Acme AI SaaS Team">
+            </div>
+            <div class="field">
+              <label for="repAuditId"><span id="lblRepAuditId">审计编号</span></label>
+              <input type="text" id="repAuditId" value="SLT-202612-001">
+            </div>
+            <div class="field">
+              <label for="repPeriod"><span id="lblRepPeriod">审计评估周期</span></label>
+              <input type="text" id="repPeriod" value="30 天月度折算">
+            </div>
+            <div class="field">
+              <label for="repBrandContact"><span id="lblRepContact">顾问署名 / 联系方式</span></label>
+              <input type="text" id="repBrandContact" value="简石 · Slate｜微信 / 即刻 / X DM / USDC">
+            </div>
+          </div>
+
+          <article class="hero-metrics" style="padding:15px 18px; margin-bottom:12px;">
+            <div class="hero-grid hero-grid-3" id="calcHero"></div>
+          </article>
+
+          <div class="table-wrap" style="margin-bottom: 12px;">
+            <table>
+              <thead>
+                <tr id="scenarioTableHead"></tr>
+              </thead>
+              <tbody id="scenarioTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="advice-box good" id="calcAdvice"></div>
+
+          <div id="calcSavingsBars"></div>
+          <div class="reconcile-line mono" id="reconcileLine"></div>
+
+          <div style="margin-top: 14px;">
+            <strong id="offersHeading" style="font-size:13.5px; color:var(--hero-bg);">推荐落地服务方案（按诊断结果匹配）</strong>
+            <div class="offers-grid" id="serviceOffers"></div>
+            <div class="cta-strip" id="serviceCtaStrip"></div>
+          </div>
+
+          <div class="quality-note" id="qualityGateNote"></div>
+
+          <details open>
+            <summary id="methodSummary">计算口径与边界限制</summary>
+            <p id="methodText" style="margin:8px 0 0;"></p>
+          </details>
+
+          <div class="actions-row">
+            <button class="btn btn-primary" id="btnCopyAudit" type="button">复制正式诊断报告 Markdown</button>
+            <button class="btn" id="btnDownloadAudit" type="button">下载 .md 报告</button>
+            <button class="btn" id="btnPrintCalc" type="button">打印 / 导出 PDF</button>
+          </div>
+
+          <pre class="preview-md" id="auditMarkdownPreview"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Local Zero-Upload CSV / JSONL Bill Importer -->
+    <section class="tab-panel" id="panel-importer">
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="toolbar" style="margin-bottom: 10px;">
+          <div>
+            <h2 class="section-title" id="impTitle">本地账单 / 调用日志分析器（纯浏览器本地解析 · 零上传）</h2>
+            <p class="section-sub" id="impSub" style="margin-bottom:0">
+              客户无需提供 API Key 或后台权限，只需导出脱敏 CSV 或 JSONL 用量日志即可 3 分钟定位高成本环节
+            </p>
+          </div>
+          <span class="badge badge-green" id="impPrivacyBadge">100% 本地 FileReader 解析 · 数据不离开浏览器</span>
+        </div>
+
+        <div class="dropzone" id="dropzone">
+          <div id="dropzoneLabel" style="font-weight:600; margin-bottom:10px;">
+            将脱敏 CSV / JSONL / JSON 账单或调用日志拖入此处，或点击下方按钮选择文件
+          </div>
+          <div class="actions-row" style="justify-content:center; margin-top:0;">
+            <input type="file" id="fileInput" accept=".csv,.jsonl,.json,.ndjson,.txt" style="display:none;">
+            <button class="btn btn-primary" id="btnPickFile" type="button">选择本地账单文件 (CSV / JSONL)</button>
+            <button class="btn" id="btnLoadSampleLogs" type="button">一键加载 40 条脱敏示例日志</button>
+          </div>
+          <div id="impFormatHint" style="font-size:11.5px; color:var(--muted); margin-top:10px;">
+            支持常见导出字段：model, input_tokens/prompt_tokens, cached_input_tokens, output_tokens/completion_tokens, cost_usd, api_key_alias/service, status, task_type
+          </div>
+        </div>
+
+        <div class="toolbar" style="margin-bottom: 0;">
+          <div class="field" style="width:220px;">
+            <label for="importSampleDays"><span id="lblImportDays">日志抽样覆盖天数（用于折算 30 天）</span></label>
+            <input type="number" id="importSampleDays" min="0.001" max="365" step="any" value="0.005">
+          </div>
+          <div class="actions-row" style="margin-top:0;">
+            <button class="btn btn-primary" id="btnSyncToCalc" type="button" disabled>
+              一键同步到计算器 &amp; 生成商业报告
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <article class="hero-metrics" id="importHeroWrap" style="display:none;">
+        <div class="hero-grid" id="importHero"></div>
+      </article>
+
+      <div class="two-col" id="importTablesWrap" style="display:none;">
+        <div class="card">
+          <h2 class="section-title" id="impModelTitle">按模型统计</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr id="importModelHead"></tr>
+              </thead>
+              <tbody id="importModelBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title" id="impKeyTitle">按业务线 / Sub-Key 统计</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr id="importKeyHead"></tr>
+              </thead>
+              <tbody id="importKeyBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="importFindingsWrap" style="display:none;">
+        <h2 class="section-title" id="impFindingsTitle">自动诊断出的高成本点与建议动作</h2>
+        <div class="findings-list" id="importFindings"></div>
+      </div>
+    </section>
+
+    <p class="footer-note" id="footerNote">
+      简石 · Slate 架构与口径声明：本工具用于官方账号直连（BYOK）网关架构演示与离线成本测算，账号密钥与账单均归客户自有；模型单价为可编辑参考预设，正式报价前请核对官方控制台。
+    </p>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
